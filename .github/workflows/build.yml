@@ -1,0 +1,25 @@
+name: Build Kiln (Windows VST3)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --target Kiln_VST3 --parallel
+      - name: Collect plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse -Force "build/Kiln_artefacts/Release/VST3/Kiln.vst3" "dist/Kiln.vst3"
+          Copy-Item -Force install_vst3.bat dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kiln-VST3-Windows
+          path: dist
