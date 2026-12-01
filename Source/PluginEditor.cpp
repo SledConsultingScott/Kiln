@@ -652,6 +652,49 @@ private:
 };
 
 //==============================================================================
+// Modulation target drop-down. The full list has 57 entries, which makes a normal drop-down
+// scroll and makes the last entries hard to hit, so it is shown as short sub-menus instead.
+class TargetBox : public juce::ComboBox
+{
+public:
+    void showPopup() override
+    {
+        const int cur = getSelectedId();
+        juce::PopupMenu menu;
+        menu.addItem (1, "None", true, cur == 1);
+        for (int b = 0; b < kMaxBands; ++b)
+        {
+            juce::PopupMenu sub;
+            for (int k = 0; k < 8; ++k)
+            {
+                const int id = 1 + b * 8 + k + 1; // combo item id = target index + 1
+                sub.addItem (id, bandModLabels()[k], true, cur == id);
+            }
+            menu.addSubMenu ("Band " + juce::String (b + 1), sub);
+        }
+        juce::PopupMenu glob;
+        const char* names[] { "Input", "Output", "Global Mix" };
+        for (int i = 0; i < 3; ++i)
+        {
+            const int id = 1 + kMaxBands * 8 + i + 1;
+            glob.addItem (id, names[i], true, cur == id);
+        }
+        menu.addSubMenu ("Global", glob);
+        juce::PopupMenu splits;
+        for (int i = 0; i < kMaxBands - 1; ++i)
+        {
+            const int id = 1 + kMaxBands * 8 + 3 + i + 1;
+            splits.addItem (id, "Split " + juce::String (i + 1), true, cur == id);
+        }
+        menu.addSubMenu ("Splits", splits);
+
+        juce::Component::SafePointer<TargetBox> self (this);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMinimumWidth (getWidth()),
+                            [self] (int r) { if (self != nullptr && r > 0) self->setSelectedId (r); });
+    }
+};
+
+//==============================================================================
 class KilnContent : public juce::Component, private juce::Timer
 {
 public:
@@ -941,7 +984,8 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> osAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> autoAtt;
 
-    juce::ComboBox lfoShape[kNumLfo], lfoDiv[kNumLfo], envSrc[kNumEnv], slotSrc[kNumSlots], slotDst[kNumSlots];
+    juce::ComboBox lfoShape[kNumLfo], lfoDiv[kNumLfo], envSrc[kNumEnv], slotSrc[kNumSlots];
+    TargetBox slotDst[kNumSlots];
     juce::TextButton lfoSync[kNumLfo];
     juce::Slider lfoRate[kNumLfo], envAtk[kNumEnv], envRel[kNumEnv], slotAmt[kNumSlots];
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lfoShapeAtt[kNumLfo], lfoDivAtt[kNumLfo], envSrcAtt[kNumEnv], slotSrcAtt[kNumSlots], slotDstAtt[kNumSlots];
